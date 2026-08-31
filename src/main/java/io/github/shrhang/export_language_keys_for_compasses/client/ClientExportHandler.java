@@ -129,7 +129,7 @@ public final class ClientExportHandler {
     private static void sendMessage(Component message) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
-            minecraft.player.displayClientMessage(message, false);
+            minecraft.player.sendSystemMessage(message);
         }
     }
 }
