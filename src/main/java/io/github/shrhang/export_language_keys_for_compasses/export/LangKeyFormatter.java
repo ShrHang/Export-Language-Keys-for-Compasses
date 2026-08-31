@@ -1,17 +1,17 @@
 package io.github.shrhang.export_language_keys_for_compasses.export;
 
-import net.minecraft.Util;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 import java.util.Locale;
 
 public final class LangKeyFormatter {
 
-    public static String makeLangKey(String type, ResourceLocation id) {
+    public static String makeLangKey(String type, Identifier id) {
         return Util.makeDescriptionId(type, id);
     }
 
-    public static String humanize(ResourceLocation id) {
+    public static String humanize(Identifier id) {
         String[] words = id.getPath().replace('/', ' ').replace('_', ' ').split(" +");
         StringBuilder fallback = new StringBuilder();
 

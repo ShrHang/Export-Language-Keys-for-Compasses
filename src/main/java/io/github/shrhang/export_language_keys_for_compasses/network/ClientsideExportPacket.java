@@ -6,7 +6,7 @@ import io.github.shrhang.export_language_keys_for_compasses.export.LangKeyEntry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,7 @@ public record ClientsideExportPacket(String target, String mode, String language
 
     private static final int MAX_ENTRIES = 100_000;
     public static final Type<ClientsideExportPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(ELKFCompasses.MODID, "clientside_export")
+            Identifier.fromNamespaceAndPath(ELKFCompasses.MODID, "clientside_export")
     );
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientsideExportPacket> STREAM_CODEC =
             StreamCodec.ofMember(ClientsideExportPacket::encode, ClientsideExportPacket::decode);
@@ -39,7 +39,7 @@ public record ClientsideExportPacket(String target, String mode, String language
             String key = buffer.readUtf();
             String fallback = buffer.readUtf();
             EntryKind kind = buffer.readEnum(EntryKind.class);
-            ResourceLocation sourceId = buffer.readResourceLocation();
+            Identifier sourceId = buffer.readIdentifier();
             String sourceModId = buffer.readUtf();
             entries.add(new LangKeyEntry(key, fallback, kind, sourceId, sourceModId));
         }
@@ -57,7 +57,7 @@ public record ClientsideExportPacket(String target, String mode, String language
             buffer.writeUtf(entry.key());
             buffer.writeUtf(entry.fallback());
             buffer.writeEnum(entry.kind());
-            buffer.writeResourceLocation(entry.sourceId());
+            buffer.writeIdentifier(entry.sourceId());
             buffer.writeUtf(entry.sourceModId());
         }
     }

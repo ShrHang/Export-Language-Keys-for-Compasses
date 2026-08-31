@@ -13,17 +13,17 @@ repositories {
 }
 
 base {
-    archivesName = "elkfc-neoforge-" + "1.21.5~1.21.10"
+    archivesName = "elkfc-neoforge-" + minecraft_version
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
 }
 
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 

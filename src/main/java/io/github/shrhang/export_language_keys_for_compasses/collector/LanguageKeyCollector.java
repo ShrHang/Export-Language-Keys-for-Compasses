@@ -2,7 +2,7 @@ package io.github.shrhang.export_language_keys_for_compasses.collector;
 
 import io.github.shrhang.export_language_keys_for_compasses.compat.OptionalCompassCompat;
 import io.github.shrhang.export_language_keys_for_compasses.export.LangKeyEntry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.ArrayList;
@@ -28,18 +28,18 @@ public final class LanguageKeyCollector {
     }
 
     private static List<LangKeyEntry> collectBiomes(ServerLevel level) {
-        Optional<Set<ResourceLocation>> allowedBiomeIds = OptionalCompassCompat.getAllowedBiomeIds(level);
-        Predicate<ResourceLocation> biomeFilter = allowedBiomeIds
-                .<Predicate<ResourceLocation>>map(allowedIds -> allowedIds::contains)
+        Optional<Set<Identifier>> allowedBiomeIds = OptionalCompassCompat.getAllowedBiomeIds(level);
+        Predicate<Identifier> biomeFilter = allowedBiomeIds
+                .<Predicate<Identifier>>map(allowedIds -> allowedIds::contains)
                 .orElse(biomeId -> true);
         return BiomeRegistryCollector.collect(level, biomeFilter);
     }
 
     private static List<LangKeyEntry> collectStructures(ServerLevel level) {
-        Optional<Set<ResourceLocation>> allowedStructureIds = OptionalCompassCompat.getAllowedStructureIds(level);
-        Optional<Map<ResourceLocation, ResourceLocation>> structureGroups = OptionalCompassCompat.getStructureGroups(level);
-        Predicate<ResourceLocation> structureFilter = allowedStructureIds
-                .<Predicate<ResourceLocation>>map(allowedIds -> allowedIds::contains)
+        Optional<Set<Identifier>> allowedStructureIds = OptionalCompassCompat.getAllowedStructureIds(level);
+        Optional<Map<Identifier, Identifier>> structureGroups = OptionalCompassCompat.getStructureGroups(level);
+        Predicate<Identifier> structureFilter = allowedStructureIds
+                .<Predicate<Identifier>>map(allowedIds -> allowedIds::contains)
                 .orElse(structureId -> true);
         return StructureRegistryCollector.collect(
                 level,

@@ -10,8 +10,6 @@ import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
@@ -22,13 +20,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-@OnlyIn(Dist.CLIENT)
 public final class ClientExportHandler {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-
-    private ClientExportHandler() {
-    }
 
     public static void handle(ClientsideExportPacket packet) {
         Minecraft minecraft = Minecraft.getInstance();

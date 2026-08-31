@@ -3,7 +3,7 @@ package io.github.shrhang.export_language_keys_for_compasses.compat;
 import com.mojang.logging.LogUtils;
 import io.github.shrhang.export_language_keys_for_compasses.compat.explorerscompass.ExplorersCompassAdapter;
 import io.github.shrhang.export_language_keys_for_compasses.compat.naturescompass.NaturesCompassAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -29,7 +29,7 @@ public final class OptionalCompassCompat {
         return !ModList.get().isLoaded(EXPLORERS_COMPASS_MOD_ID);
     }
 
-    public static Optional<Set<ResourceLocation>> getAllowedBiomeIds(Level level) {
+    public static Optional<Set<Identifier>> getAllowedBiomeIds(Level level) {
         if (isnNaturesCompassLoaded()) {
             return Optional.empty();
         }
@@ -41,7 +41,7 @@ public final class OptionalCompassCompat {
         );
     }
 
-    public static Optional<Set<ResourceLocation>> getAllowedStructureIds(ServerLevel level) {
+    public static Optional<Set<Identifier>> getAllowedStructureIds(ServerLevel level) {
         if (isnExplorersCompassLoaded()) {
             return Optional.empty();
         }
@@ -53,7 +53,7 @@ public final class OptionalCompassCompat {
         );
     }
 
-    public static Optional<Map<ResourceLocation, ResourceLocation>> getStructureGroups(ServerLevel level) {
+    public static Optional<Map<Identifier, Identifier>> getStructureGroups(ServerLevel level) {
         if (isnExplorersCompassLoaded()) {
             return Optional.empty();
         }

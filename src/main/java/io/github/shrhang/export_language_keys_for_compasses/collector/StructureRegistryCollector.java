@@ -5,7 +5,7 @@ import io.github.shrhang.export_language_keys_for_compasses.export.LangKeyEntry;
 import io.github.shrhang.export_language_keys_for_compasses.export.LangKeyFormatter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -18,24 +18,24 @@ import java.util.function.Predicate;
 
 public final class StructureRegistryCollector {
 
-    private static final ResourceLocation NO_GROUP_ID = ResourceLocation.fromNamespaceAndPath("explorerscompass", "none");
+    private static final Identifier NO_GROUP_ID = Identifier.fromNamespaceAndPath("explorerscompass", "none");
 
     public static List<LangKeyEntry> collect(
             ServerLevel level,
-            Predicate<ResourceLocation> structureFilter,
-            Map<ResourceLocation, ResourceLocation> preferredStructureGroups
+            Predicate<Identifier> structureFilter,
+            Map<Identifier, Identifier> preferredStructureGroups
     ) {
         Registry<Structure> structureRegistry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        Map<ResourceLocation, ResourceLocation> registryStructureGroups = collectStructureGroups(level, structureRegistry);
+        Map<Identifier, Identifier> registryStructureGroups = collectStructureGroups(level, structureRegistry);
         List<LangKeyEntry> entries = new ArrayList<>();
 
-        for (ResourceLocation structureId : structureRegistry.keySet()) {
+        for (Identifier structureId : structureRegistry.keySet()) {
             if (!structureFilter.test(structureId)) {
                 continue;
             }
 
             entries.add(createEntry(structureId, EntryKind.STRUCTURE));
-            ResourceLocation groupId = preferredStructureGroups.get(structureId);
+            Identifier groupId = preferredStructureGroups.get(structureId);
             if (groupId == null) {
                 groupId = registryStructureGroups.getOrDefault(structureId, NO_GROUP_ID);
             }
@@ -45,21 +45,21 @@ public final class StructureRegistryCollector {
         return entries;
     }
 
-    private static Map<ResourceLocation, ResourceLocation> collectStructureGroups(
+    private static Map<Identifier, Identifier> collectStructureGroups(
             ServerLevel level,
             Registry<Structure> structureRegistry
     ) {
         Registry<StructureSet> structureSetRegistry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
-        Map<ResourceLocation, ResourceLocation> structureGroups = new LinkedHashMap<>();
+        Map<Identifier, Identifier> structureGroups = new LinkedHashMap<>();
 
         for (StructureSet structureSet : structureSetRegistry) {
-            ResourceLocation groupId = structureSetRegistry.getKey(structureSet);
+            Identifier groupId = structureSetRegistry.getKey(structureSet);
             if (groupId == null) {
                 continue;
             }
 
             for (StructureSet.StructureSelectionEntry selectionEntry : structureSet.structures()) {
-                ResourceLocation structureId = structureRegistry.getKey(selectionEntry.structure().value());
+                Identifier structureId = structureRegistry.getKey(selectionEntry.structure().value());
                 if (structureId != null) {
                     structureGroups.putIfAbsent(structureId, groupId);
                 }
@@ -69,7 +69,7 @@ public final class StructureRegistryCollector {
         return structureGroups;
     }
 
-    private static LangKeyEntry createEntry(ResourceLocation id, EntryKind kind) {
+    private static LangKeyEntry createEntry(Identifier id, EntryKind kind) {
         return new LangKeyEntry(
                 LangKeyFormatter.makeLangKey("structure", id),
                 LangKeyFormatter.humanize(id),
