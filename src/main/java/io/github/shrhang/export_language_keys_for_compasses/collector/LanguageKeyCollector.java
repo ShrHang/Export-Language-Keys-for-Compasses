@@ -31,7 +31,7 @@ public final class LanguageKeyCollector {
         Optional<Set<Identifier>> allowedBiomeIds = OptionalCompassCompat.getAllowedBiomeIds(level);
         Predicate<Identifier> biomeFilter = allowedBiomeIds
                 .<Predicate<Identifier>>map(allowedIds -> allowedIds::contains)
-                .orElse(biomeId -> true);
+                .orElse(_ -> true);
         return BiomeRegistryCollector.collect(level, biomeFilter);
     }
 
@@ -40,7 +40,7 @@ public final class LanguageKeyCollector {
         Optional<Map<Identifier, Identifier>> structureGroups = OptionalCompassCompat.getStructureGroups(level);
         Predicate<Identifier> structureFilter = allowedStructureIds
                 .<Predicate<Identifier>>map(allowedIds -> allowedIds::contains)
-                .orElse(structureId -> true);
+                .orElse(_ -> true);
         return StructureRegistryCollector.collect(
                 level,
                 structureFilter,
