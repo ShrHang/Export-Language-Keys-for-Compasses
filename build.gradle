@@ -13,7 +13,7 @@ repositories {
 }
 
 base {
-    archivesName = "elkfc-neoforge-" + minecraft_version
+    archivesName = "elkfc-neoforge-" + "26.1~26.2"
 }
 
 java {
