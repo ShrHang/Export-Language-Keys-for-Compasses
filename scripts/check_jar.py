@@ -7,11 +7,15 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-loader, mc = sys.argv[1:]
+loader, mc, *compare = sys.argv[1:]
+if len(compare) > 1:
+    sys.exit("Usage: check_jar.py LOADER VERSION [PRIMARY_VERSION]")
 mod = "export_language_keys_for_compasses"
 package = f"io/github/shrhang/{mod}/"
 target = Path(loader, "versions", mc)
 jar = target / "build/libs" / f"elkfc-{loader}-{mc}-1.0.0.jar"
+
+props = dict(row.split("=", 1) for row in (target / "gradle.properties").read_text().splitlines() if "=" in row)
 
 with zipfile.ZipFile(jar) as archive:
     names = archive.namelist()
@@ -29,7 +33,6 @@ with zipfile.ZipFile(jar) as archive:
     fabric = "fabric.mod.json"
     if loader == "neoforge":
         assert fabric not in names
-        props = dict(row.split("=", 1) for row in (target / "gradle.properties").read_text().splitlines() if "=" in row)
         metadata = tomllib.loads(archive.read(neo).decode())
         assert metadata["mods"][0]["modId"] == mod
         assert metadata["mods"][0]["version"] == "1.0.0"
@@ -42,11 +45,30 @@ with zipfile.ZipFile(jar) as archive:
         assert neo not in names
         metadata = json.loads(archive.read(fabric))
         assert (metadata["id"], metadata["version"]) == (mod, "1.0.0")
-        assert metadata["depends"]["minecraft"] == mc
+        versions = metadata["depends"]["minecraft"]
+        assert versions == json.loads(props["minecraft_versions"])
+        assert mc in versions and not {"1.21.2", "1.21.9"} & set(versions)
+        assert metadata["depends"]["fabricloader"] == ">=" + props["fabric_loader"]
+        assert metadata["depends"]["fabric-api"] == "*"
         assert not {"naturescompass", "explorerscompass"} & metadata["depends"].keys()
         for side in ["main", "client"]:
             assert metadata["entrypoints"][side][0].replace(".", "/") + ".class" in names
         assert b"net/minecraft/class_" in archive.read(package + "network/ClientsideExportPacket.class")
+if compare:
+    # Compare compiled code, excluding the per-target loader metadata and JAR timestamps.
+    def classes(version):
+        path = Path(loader, "versions", version, "build/libs", f"elkfc-{loader}-{version}-1.0.0.jar")
+        with zipfile.ZipFile(path) as archive:
+            if version != mc and loader == "fabric":
+                assert mc in json.loads(archive.read(fabric))["depends"]["minecraft"]
+            return {n: archive.read(n) for n in archive.namelist() if n.endswith(".class")}
+
+    actual = classes(mc)
+    reference = classes(compare[0])
+    changed = sorted(n for n in actual.keys() | reference.keys() if actual.get(n) != reference.get(n))
+    assert not changed, f"Class differences from {compare[0]}: {changed}"
+    print(f"{len(actual)} identical classes for {loader} {mc} and {compare[0]}")
+
 reports = target / "build/test-results/test"
 suites = [ET.parse(path).getroot() for path in reports.glob("TEST-*.xml")]
 for suite in suites:

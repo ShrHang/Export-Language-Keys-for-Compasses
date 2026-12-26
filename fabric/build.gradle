@@ -1,15 +1,22 @@
 plugins {
     id 'dev.kikugie.stonecutter'
-    id 'fabric-loom' version '1.10.5'
+    id 'fabric-loom' version '1.14.10'
 }
 
 apply from: rootProject.file('gradle/loader.gradle')
 
+def modern = stonecutter.eval(project.name, '>=1.21.11')
+stonecutter.replacements.string(modern) { it.replace('ResourceLocation', 'Identifier') }
+stonecutter.replacements.string(modern) { it.replace('naturescompass.utils.', 'naturescompass.util.') }
+stonecutter.replacements.string(modern) { it.replace('BiomeUtils.getAllowedBiomeIDs', 'BiomeUtils.getAllowedBiomes') }
+stonecutter.replacements.string(modern) { it.replace('StructureUtils.getAllowedStructureIDs', 'StructureUtils.getAllowedStructureIds') }
+stonecutter.replacements.string(modern) { it.replace('StructureUtils.getStructureIDsToGroupIDs', 'StructureUtils.structureIdsToGroupIds') }
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.name}"
     mappings loom.officialMojangMappings()
-    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.7+1.21.1'
-    modCompileOnly 'maven.modrinth:fPetb5Kh:dtrDpgsF'
-    modCompileOnly 'maven.modrinth:RV1qfVQ8:qSRKiE4D'
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api}"
+    modCompileOnly "maven.modrinth:${nature}"
+    modCompileOnly "maven.modrinth:${explorer}"
 }

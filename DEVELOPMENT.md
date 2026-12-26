@@ -3,18 +3,37 @@
 ## Reusable Linux x86-64 Cloud setup
 
 Use Bash, curl, tar, sha256sum and Python 3.11+. Allow about 16 GiB RAM and run cold
-builds sequentially. The default image used here had a Java 21 runtime without javac.
+builds sequentially. The base image had a Java 21 runtime without javac. Reserve 12 GiB of free space for game and dependency caches.
 From this checkout run the following in each shell. The bootstrap installs a checksum-pinned
 Temurin JDK 21 on first use and passes the Cloud HTTPS proxy and system trust store to Java.
 
 ```bash
 source scripts/cloud-env.sh
+./gradlew clean build --no-build-cache
 for version in 1.21.1 1.21.4 1.21.10 1.21.11; do
-    ./gradlew -Ploader=neoforge ":neoforge:$version:build" || exit 1
     python3 scripts/check_jar.py neoforge "$version" || exit 1
 done
-./gradlew -Ploader=fabric :fabric:1.21.1:build && python3 scripts/check_jar.py fabric 1.21.1
+for version in 1.21.1 1.21.10 1.21.11; do
+    python3 scripts/check_jar.py fabric "$version" || exit 1
+done
 ```
+
+CI also checks compatibility by building the same sources against alternate game and compass
+versions. Run the following from Bash to reproduce the groups with extra comparisons.
+
+```bash
+scripts/build-target.sh neoforge 1.21.1 1.21
+scripts/build-target.sh fabric 1.21.1 1.21 1.21.3 1.21.4
+scripts/build-target.sh fabric 1.21.10 1.21.5 1.21.6 1.21.7 1.21.8
+```
+
+The first version is the primary target. Each remaining version is a verification build
+selected with `-Ploader` and `-Ptarget`. The checker requires passing JUnit XML reports,
+valid loader metadata and byte-for-byte equality of all mod classes with the primary JAR
+(after remapping on Fabric). Only the seven primary targets appear in a default build.
+For example, NeoForge needs separate builds at 1.21.3 when `registryOrThrow` becomes
+`lookupOrThrow`. Fabric remaps both to `method_30530`. The file click event changes in
+1.21.5, and 1.21.11 changes both compass APIs.
 
 Preserve `/workspace/elkfc-tools` (override with `ELKFC_HOME`) across runs. This includes the
 JDK and default `GRADLE_USER_HOME`. If overriding the latter, cache its `wrapper/dists`,
@@ -34,15 +53,64 @@ For a restricted network, allow HTTPS to the following dependency hosts as neede
   `piston-data.mojang.com` and `libraries.minecraft.net`. NeoForge tests and client assets need
   `resources.download.minecraft.net`.
 
-All targets compile to Java 21 (class version 65). Minecraft 1.21.11 declares Java 21 in its
-version manifest. Both NeoForge 3.3.0 compass helpers also use class version 65.
-Fabric uses official Mojang mappings. Its 2.6.0 adapters match Modrinth versions
-[dtrDpgsF](https://modrinth.com/mod/natures-compass/version/dtrDpgsF) and
-[qSRKiE4D](https://modrinth.com/mod/explorers-compass/version/qSRKiE4D).
-See [BiomeUtils](https://github.com/MattCzyr/NaturesCompass/blob/fabric-1.21.1/src/main/java/com/chaosthedude/naturescompass/utils/BiomeUtils.java)
-and [StructureUtils](https://github.com/MattCzyr/ExplorersCompass/blob/fabric-1.21.1/src/main/java/com/chaosthedude/explorerscompass/util/StructureUtils.java).
+All targets use Java 21 (class version 65), Stonecutter 0.7.11 and ModDevGradle 2.0.144
+or Fabric Loom 1.14.10 with official Mojang mappings. Loom 1.10.5 rejects newer statically
+remapped dependencies. Both 1.21.11 compass manifests specify Loom 1.14.10, whose Gradle
+plugin requires 9.2. The wrapper pins Gradle 9.2.1 and its distribution checksum.
+Each Fabric target pins Loader, Fabric API and both Modrinth versions in
+`fabric/versions/<target>/gradle.properties`. Install the Fabric API for the **running**
+Minecraft version. Compass JARs are compile-only for Fabric.
+
+## Upstream release coverage
+
+[Modrinth Nature's Compass](https://modrinth.com/mod/natures-compass/versions) and
+[Explorer's Compass](https://modrinth.com/mod/explorers-compass/versions) were checked
+against the [Nature's Compass](https://www.curseforge.com/minecraft/mc-mods/natures-compass/files/all)
+and [Explorer's Compass](https://www.curseforge.com/minecraft/mc-mods/explorers-compass/files/all)
+CurseForge file lists. Both projects list the same ten game versions for NeoForge and Fabric.
+The table gives the selected Nature's / Explorer's releases, with Modrinth IDs in parentheses.
+The compasses are optional at runtime, independently of each other.
+
+| Minecraft | NeoForge | Fabric |
+| --- | --- | --- |
+| 1.21 | 3.0.3 (B8cOeTJ3) / 3.0.2 (sMc2HTnr) | 2.2.6 (tBmAcdOX) / 2.2.5 (4mslBAc1) |
+| 1.21.1 | 3.4.0 (nFniEtJV) / 3.4.0 (hIJ2Ev1Q) | 2.6.0 (dtrDpgsF) / 2.6.0 (qSRKiE4D) |
+| 1.21.2 | — / — | — / — |
+| 1.21.3 | 3.0.4 (oJbgGdZe) / 3.0.4 (5ael0GbX) | 2.2.8 (K3BhUrB4) / 2.2.6 (bvMkjyGm) |
+| 1.21.4 | 3.0.4 (J03HgGZ8) / 3.0.4 (mCiyA8P2) | 2.2.8 (fF380mCq) / 2.2.6 (QddHC5Vo) |
+| 1.21.5 | 3.0.4 (GdntNEt3) / 3.0.4 (N0uTy9y1) | 2.2.8 (FtXoG4cB) / 2.2.6 (UOwcEqa6) |
+| 1.21.6 | 3.0.5 (hNggNVxA) / 3.0.5 (NxUBCYuz) | 2.2.9 (gd78727T) / 2.2.7 (4Lzd9qB4) |
+| 1.21.7 | 3.0.5 (vq4qXHML) / 3.0.5 (RRe1EBo0) | 2.2.9 (ZiFxUhCU) / 2.2.7 (cf7ZZifa) |
+| 1.21.8 | 3.0.5 (H6rdfYL3) / 3.0.5 (aH10R40c) | 2.2.9 (8YXpOUsV) / 2.2.7 (kLvOTDtT) |
+| 1.21.9 | — / — | — / — |
+| 1.21.10 | 3.0.5 (bvGXT2Ns) / 3.0.5 (DhByTJLD) | 2.2.9 (xGCEylgP) / 2.2.7 (t2uRnTCD) |
+| 1.21.11 | 3.3.0 (IXnn4ORf) / 3.3.0 (6AAoGNs7) | 2.5.0 (7w8oJxSS) / 2.5.1 (aS4au8gn) |
+
+Neither site listed a 1.21.2 or 1.21.9 release for either compass. The original NeoForge
+21.5–21.10 interval still admits 1.21.9 for registry-only export. Fabric uses an explicit
+list to avoid claiming those two versions. Both compasses also have Forge releases for
+1.21, 1.21.1, 1.21.3, 1.21.4 and 1.21.5. Forge needs its own loader entry points,
+network and dependency checks. Neither JAR here targets Forge.
+
+For the audit, fetch the two project version lists from
+`https://api.modrinth.com/v2/project/{id}/version` (project IDs `fPetb5Kh` and `RV1qfVQ8`).
+Select by exact game version and loader. Verify each file against its SHA-512, then inspect
+the helper descriptors with `javap -s -classpath <jar> <class>`. All 40 selected files
+were checked. Up to 1.21.10, Fabric uses `utils.BiomeUtils.getAllowedBiomeIDs`,
+`util.StructureUtils.getAllowedStructureIDs` and `getStructureIDsToGroupIDs`.
+In 1.21.11 the corresponding names are `util.BiomeUtils.getAllowedBiomes`,
+`util.StructureUtils.getAllowedStructureIds` and `structureIdsToGroupIds`.
+NeoForge's 1.21.11 biome method is `getAllowedBiomeIds`. These checks cover the
+listed releases. Older compass releases on the same game version may have different APIs.
 
 ## Coverage
+
+NeoForge shares the 1.21.4 build with 1.21.3 and the 1.21.10 build with 1.21.5–1.21.9.
+For the intermediate versions the audit compared the Minecraft member references in the
+primary JARs (`javap -v`) with Mojang client mappings, including inherited methods.
+The NeoForge APIs for commands, payload registration, channel detection and packet sending
+were inspected in 21.3.100, 21.5.101, 21.6.20-beta, 21.7.25-beta, 21.8.57 and 21.9.16-beta.
+These are static checks. In particular, two adjacent game versions may still differ at runtime.
 
 NeoForge tests launch through ModDevGradle unit test mode with both pinned compass JARs.
 The first run downloads game assets into the NeoForm cache. Fabric tests use the mapped

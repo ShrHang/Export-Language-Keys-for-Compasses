@@ -12,9 +12,9 @@
     "client": ["io.github.shrhang.export_language_keys_for_compasses.client.ELKFCompassesClient"]
   },
   "depends": {
-    "fabricloader": ">=0.16.14",
+    "fabricloader": ">=${fabric_loader}",
     "fabric-api": "*",
-    "minecraft": "1.21.1",
+    "minecraft": ${minecraft_versions},
     "java": ">=21"
   },
   "suggests": {

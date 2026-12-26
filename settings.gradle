@@ -17,16 +17,26 @@ def loader = providers.gradleProperty('loader').orNull
 if (loader != null && !(loader in ['neoforge', 'fabric'])) {
     throw new GradleException("Unsupported loader: $loader")
 }
-def targets = ['1.21.1', '1.21.4', '1.21.10', '1.21.11']
-def commonTargets = loader == 'fabric' ? ['1.21.1'] : targets
+def neoTargets = ['1.21.1', '1.21.4', '1.21.10', '1.21.11']
+def fabricTargets = ['1.21.1', '1.21.10', '1.21.11']
+def selected = providers.gradleProperty('target').orNull
+if (selected) {
+    if (!loader || !(selected ==~ /1\.21(\.\d+)?/) || !file("$loader/versions/$selected/gradle.properties").isFile()) {
+        throw new GradleException("Unknown $loader target: $selected")
+    }
+    if (loader == 'fabric') fabricTargets = [selected]
+    else neoTargets = [selected]
+}
+// Stonecutter's active version must remain in the tree for single-target checks.
+def commonTargets = selected ? ['1.21.1', selected].unique() : (loader == 'fabric' ? fabricTargets : neoTargets)
 stonecutter {
     create(rootProject) {
         branch('common') { it.versions(*commonTargets) }
         if (loader != 'fabric') {
-            branch('neoforge') { it.versions(*targets) }
+            branch('neoforge') { it.versions(*neoTargets) }
         }
         if (loader != 'neoforge') {
-            branch('fabric') { it.version('1.21.1') }
+            branch('fabric') { it.versions(*fabricTargets) }
         }
     }
 }
