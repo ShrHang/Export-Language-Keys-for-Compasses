@@ -1,0 +1,41 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    id 'net.neoforged.moddev' version '2.0.144'
+}
+
+apply from: rootProject.file('gradle/loader.gradle')
+
+def modern = stonecutter.eval(project.name, '>=1.21.11')
+stonecutter.replacements.string(modern) { it.replace('ResourceLocation', 'Identifier') }
+stonecutter.replacements.string(modern) { it.replace('BiomeUtils.getAllowedBiomeKeys', 'BiomeUtils.getAllowedBiomeIds') }
+stonecutter.replacements.string(modern) { it.replace('StructureUtils.getAllowedStructureKeys', 'StructureUtils.getAllowedStructureIds') }
+stonecutter.replacements.string(modern) { it.replace('StructureUtils.getStructureKeysToTypeKeys', 'StructureUtils.structureIdsToGroupIds') }
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+    unitTest {
+        enable()
+        testedMod = mods.getByName(project.mod_id)
+    }
+}
+
+dependencies {
+    [nature, explorer].each { compass ->
+        compileOnly "maven.modrinth:${compass}"
+        runtimeOnly "maven.modrinth:${compass}"
+    }
+}

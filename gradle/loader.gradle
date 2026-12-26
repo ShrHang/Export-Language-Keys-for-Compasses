@@ -1,0 +1,43 @@
+version = mod_version
+group = mod_group_id
+base.archivesName = "elkfc-${parent.name}-${project.name}"
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+def common = project(":common:${project.name}")
+evaluationDependsOn(common.path)
+sourceSets.main.java.srcDir(common.sourceSets.main.java)
+sourceSets.main.resources.srcDir(common.sourceSets.main.resources)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+def metadata = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+                mod_authors: mod_authors, mod_license: mod_license, mod_description: mod_description]
+processResources {
+    inputs.properties(metadata)
+    filesMatching('fabric.mod.json') { expand metadata }
+    if (project.parent.name == 'neoforge') {
+        def ranges = [loader_version_range: loader_version_range, neo_version_range: neo_version_range,
+                      minecraft_version_range: minecraft_version_range]
+        inputs.properties(ranges)
+        from(project.parent.file('src/main/templates')) { expand(metadata + ranges) }
+    }
+}
+
+sourceSets.test.java.srcDir(common.sourceSets.test.java)
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'org.mockito:mockito-core:5.15.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+test {
+    useJUnitPlatform()
+}

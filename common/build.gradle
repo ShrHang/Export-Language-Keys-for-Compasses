@@ -1,0 +1,18 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+}
+
+// Shared sources compile in each loader's mapped Minecraft classpath.
+tasks.withType(JavaCompile).configureEach { enabled = false }
+jar.enabled = false
+test.enabled = false
+
+stonecutter.replacements.string(stonecutter.eval(project.name, '>=1.21.2')) {
+    it.replace('.registryOrThrow(', '.lookupOrThrow(')
+}
+stonecutter.replacements.string(stonecutter.eval(project.name, '>=1.21.11')) {
+    it.replace('ResourceLocation', 'Identifier')
+}
+stonecutter.replacements.string(stonecutter.eval(project.name, '>=1.21.11')) {
+    it.replace('import net.minecraft.Util;', 'import net.minecraft.util.Util;')
+}

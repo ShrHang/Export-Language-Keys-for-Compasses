@@ -1,11 +1,32 @@
 pluginManagement {
     repositories {
-        mavenLocal()
+        maven { url = 'https://maven.kikugie.dev/releases'; content { includeGroupByRegex 'dev.kikugie.*' } }
+        maven { url = 'https://maven.neoforged.net/releases'; content { includeGroupByRegex 'net.neoforged.*' } }
+        maven { url = 'https://maven.fabricmc.net'; content { includeGroup 'fabric-loom'; includeGroupByRegex 'net.fabricmc.*' } }
         gradlePluginPortal()
-        maven { url = 'https://maven.neoforged.net/releases' }
+        mavenCentral()
     }
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+    id 'dev.kikugie.stonecutter' version '0.7.11'
+}
+
+rootProject.name = 'elkfc'
+def loader = providers.gradleProperty('loader').orNull
+if (loader != null && !(loader in ['neoforge', 'fabric'])) {
+    throw new GradleException("Unsupported loader: $loader")
+}
+def targets = ['1.21.1', '1.21.4', '1.21.10', '1.21.11']
+def commonTargets = loader == 'fabric' ? ['1.21.1'] : targets
+stonecutter {
+    create(rootProject) {
+        branch('common') { it.versions(*commonTargets) }
+        if (loader != 'fabric') {
+            branch('neoforge') { it.versions(*targets) }
+        }
+        if (loader != 'neoforge') {
+            branch('fabric') { it.version('1.21.1') }
+        }
+    }
 }

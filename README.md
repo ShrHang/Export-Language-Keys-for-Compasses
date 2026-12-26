@@ -19,3 +19,27 @@ See the [wiki](https://github.com/ShrHang/Export-Language-Keys-for-Compasses/wik
 
 - In multiplayer, the mod must be installed on both **the server** and **the player running the command**.
 - ***Nature's Compass*** and ***Explorer's Compass*** are **OPTIONAL**. When installed, their configured blacklists are applied to the exported entries.
+
+## Building the 1.21.x branch
+
+Use a **JDK 21** and the checked-in Gradle wrapper (8.14.3). Run from the repository root.
+Each command builds and tests a separate mod. Install the matching production JAR from
+`<loader>/versions/<target>/build/libs/`, excluding sources and development JARs.
+
+| Loader | Supported Minecraft | Build command |
+| --- | --- | --- |
+| NeoForge | 1.21.1 | `./gradlew -Ploader=neoforge :neoforge:1.21.1:build` |
+| NeoForge | 1.21.3–1.21.4 | `./gradlew -Ploader=neoforge :neoforge:1.21.4:build` |
+| NeoForge | 1.21.5–1.21.10 | `./gradlew -Ploader=neoforge :neoforge:1.21.10:build` |
+| NeoForge | 1.21.11 | `./gradlew -Ploader=neoforge :neoforge:1.21.11:build` |
+| Fabric + Fabric API | 1.21.1 | `./gradlew -Ploader=fabric :fabric:1.21.1:build` |
+
+Run `./gradlew build` for the full matrix. Replace the last `build` in a single target command
+with `runClient` or `runServer` to launch a development instance.
+On Fabric, the first export without an explicit locale creates
+`config/export_language_keys_for_compasses-client.properties`. Set `defaultLanguage=current`
+to follow the client, or specify a locale such as `zh_cn`. NeoForge retains its client TOML.
+
+Edit shared Java, translations and tests in `common/src` with Stonecutter active on 1.21.1.
+The loader projects compile these sources together with their own entry points, network and compass adapters.
+Version-specific NeoForge properties live in `neoforge/versions/`. See [Cloud setup and verification](DEVELOPMENT.md).
