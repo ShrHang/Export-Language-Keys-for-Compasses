@@ -47,7 +47,7 @@ with zipfile.ZipFile(jar) as archive:
         assert (metadata["id"], metadata["version"]) == (mod, "1.0.0")
         versions = metadata["depends"]["minecraft"]
         assert versions == json.loads(props["minecraft_versions"])
-        assert mc in versions and not {"1.21.2", "1.21.9"} & set(versions)
+        assert mc in versions
         assert metadata["depends"]["fabricloader"] == ">=" + props["fabric_loader"]
         assert metadata["depends"]["fabric-api"] == "*"
         assert not {"naturescompass", "explorerscompass"} & metadata["depends"].keys()
@@ -76,4 +76,6 @@ for suite in suites:
 counts = {s.get("name").split(".")[-1]: int(s.get("tests")) for s in suites}
 assert counts.get("ExportCommandTest", 0) >= 4, counts
 assert counts.get("ClientExportTest", 0) >= 1, counts
+if loader == "fabric":
+    assert counts.get("NoCompassTest", 0) >= 2, counts
 print(f"Verified {jar} and {sum(counts.values())} tests")

@@ -32,12 +32,12 @@ Each command builds and tests a separate mod. Install the matching production JA
 | NeoForge | 1.21.3–1.21.4 | `./gradlew -Ploader=neoforge :neoforge:1.21.4:build` |
 | NeoForge | 1.21.5–1.21.10 | `./gradlew -Ploader=neoforge :neoforge:1.21.10:build` |
 | NeoForge | 1.21.11 | `./gradlew -Ploader=neoforge :neoforge:1.21.11:build` |
-| Fabric + Fabric API | 1.21, 1.21.1, 1.21.3, 1.21.4 | `./gradlew -Ploader=fabric -Ptarget=1.21.1 :fabric:1.21.1:build` |
-| Fabric + Fabric API | 1.21.5–1.21.8, 1.21.10 | `./gradlew -Ploader=fabric -Ptarget=1.21.10 :fabric:1.21.10:build` |
+| Fabric + Fabric API | 1.21–1.21.4 | `./gradlew -Ploader=fabric -Ptarget=1.21.1 :fabric:1.21.1:build` |
+| Fabric + Fabric API | 1.21.5–1.21.10 | `./gradlew -Ploader=fabric -Ptarget=1.21.10 :fabric:1.21.10:build` |
 | Fabric + Fabric API | 1.21.11 | `./gradlew -Ploader=fabric -Ptarget=1.21.11 :fabric:1.21.11:build` |
 
 Use the Fabric API for your running game version. Neither compass lists a 1.21.2 or
-1.21.9 release. The NeoForge 1.21.10 JAR retains its existing 1.21.9 registry-only coverage.
+1.21.9 release. Use registry-only export on Fabric for both versions and on NeoForge for 1.21.9.
 
 Run `./gradlew build` for all seven primary JARs. Replace the last `build` in a single target command
 with `runClient` or `runServer` to launch a development instance.

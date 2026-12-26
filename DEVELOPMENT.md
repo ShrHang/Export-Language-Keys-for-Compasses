@@ -23,16 +23,16 @@ versions. Run the following from Bash to reproduce the groups with extra compari
 
 ```bash
 scripts/build-target.sh neoforge 1.21.1 1.21
-scripts/build-target.sh fabric 1.21.1 1.21 1.21.3 1.21.4
-scripts/build-target.sh fabric 1.21.10 1.21.5 1.21.6 1.21.7 1.21.8
+scripts/build-target.sh fabric 1.21.1 1.21 1.21.2 1.21.3 1.21.4
+scripts/build-target.sh fabric 1.21.10 1.21.5 1.21.6 1.21.7 1.21.8 1.21.9
 ```
 
 The first version is the primary target. Each remaining version is a verification build
 selected with `-Ploader` and `-Ptarget`. The checker requires passing JUnit XML reports,
 valid loader metadata and byte-for-byte equality of all mod classes with the primary JAR
 (after remapping on Fabric). Only the seven primary targets appear in a default build.
-For example, NeoForge needs separate builds at 1.21.3 when `registryOrThrow` becomes
-`lookupOrThrow`. Fabric remaps both to `method_30530`. The file click event changes in
+Minecraft 1.21.2 renamed `registryOrThrow` to `lookupOrThrow`. Fabric remaps both to
+`method_30530`, while NeoForge needs separate builds. The file click event changes in
 1.21.5, and 1.21.11 changes both compass APIs.
 
 Preserve `/workspace/elkfc-tools` (override with `ELKFC_HOME`) across runs. This includes the
@@ -87,8 +87,8 @@ The compasses are optional at runtime, independently of each other.
 | 1.21.11 | 3.3.0 (IXnn4ORf) / 3.3.0 (6AAoGNs7) | 2.5.0 (7w8oJxSS) / 2.5.1 (aS4au8gn) |
 
 Neither site listed a 1.21.2 or 1.21.9 release for either compass. The original NeoForge
-21.5–21.10 interval still admits 1.21.9 for registry-only export. Fabric uses an explicit
-list to avoid claiming those two versions. Both compasses also have Forge releases for
+21.5–21.10 interval still admits 1.21.9 for registry-only export. Fabric supports registry-only
+export on both versions. Both compasses also have Forge releases for
 1.21, 1.21.1, 1.21.3, 1.21.4 and 1.21.5. Forge needs its own loader entry points,
 network and dependency checks. Neither JAR here targets Forge.
 
@@ -102,6 +102,37 @@ In 1.21.11 the corresponding names are `util.BiomeUtils.getAllowedBiomes`,
 `util.StructureUtils.getAllowedStructureIds` and `structureIdsToGroupIds`.
 NeoForge's 1.21.11 biome method is `getAllowedBiomeIds`. These checks cover the
 listed releases. Older compass releases on the same game version may have different APIs.
+
+## Fabric verification without compasses
+
+| Running game | Primary JAR target | Loader | Fabric API |
+| --- | --- | --- | --- |
+| 1.21.2 | 1.21.1 | 0.16.14 | 0.106.1+1.21.2 |
+| 1.21.9 | 1.21.10 | 0.18.4 | 0.134.1+1.21.9 |
+
+Run `scripts/build-target.sh fabric 1.21.1 1.21.2` and
+`scripts/build-target.sh fabric 1.21.10 1.21.9` for just these pairs.
+Each verification target uses its primary's compass helpers only to compile the adapters.
+Both runs produced 17 byte-identical classes per pair, including client and network code.
+A separate static audit resolved all distinct Minecraft and Fabric field and method references
+from `javap -v -p` against the game's intermediary classes, Loader and Fabric API (including
+inherited members). This covered 63 references on 1.21.2 and 62 on 1.21.9, including
+`canSend`, `send` and `registerGlobalReceiver`.
+
+`NoCompassTest` checks that the helpers are absent at runtime, exercises the loader
+checks and registry fallback, and invokes the Fabric command callback with a real
+Brigadier dispatcher to check the executable `elkfc export all missing` node.
+It also calls both initializers and checks that the client receiver is registered with
+Fabric API. This runs in JUnit without starting a graphical client or connecting to a server.
+
+For a separate startup check, use Fabric Installer 1.0.3 (also allow `meta.fabricmc.net`)
+in a fresh directory per row. Place the matching Mojang server bundle at `server.jar`,
+run `java -jar fabric-installer-1.0.3.jar server -mcversion <game> -loader <loader> -dir .`
+and put only the indicated Fabric API and the **primary** production JAR in `mods/`.
+Run `java -Xlog:class+load=info:file=classes.log -jar fabric-server-launch.jar nogui`.
+In both cases the server loaded ELKFCompasses, ExportNetwork, ClientsideExportPacket
+and the command callback before stopping at the EULA prompt. Neither compass adapter
+was loaded. This checks initialization only. No world or player session was started.
 
 ## Coverage
 
