@@ -1,75 +1,30 @@
-name: Publish ELKFC 1.21.x
+name: Preview ELKFC 1.20.x
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: Choose upload only after reviewing a dry run
+      loader:
         type: choice
-        options: [dry-run, upload]
-        default: dry-run
+        options: [fabric, forge, neoforge]
         required: true
-      channel:
-        description: Release category
-        type: choice
-        options: [Release, Beta, Alpha]
-        required: true
-      changelog:
-        description: Markdown changelog for all files
+      game:
         type: string
         required: true
-      confirm_version:
-        description: For uploads, repeat the new mod_version in gradle.properties
-        type: string
-      destinations:
-        description: For uploads, enter all or space-separated missing keys from staging
-        type: string
-
 permissions:
   contents: read
-
-concurrency:
-  group: elkfc-publish-1.21.x
-  cancel-in-progress: false
-
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/1.21.x'
+  preview:
+    if: github.ref == 'refs/heads/1.20.x'
     runs-on: ubuntu-latest
-    env:
-      RELEASE_CHANNEL: ${{ inputs.channel }}
-      CHANGELOG: ${{ inputs.changelog }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check upload confirmation before staging
-        if: inputs.mode == 'upload'
-        env:
-          CONFIRM_VERSION: ${{ inputs.confirm_version }}
-          DESTINATIONS: ${{ inputs.destinations }}
-        run: |
-          version=$(sed -n 's/^mod_version=//p' gradle.properties)
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 || -z "$DESTINATIONS" || -z "$version" || "$version" == 1.0.0 || "$CONFIRM_VERSION" != "$version" ]]; then
-            echo "Use a new dispatch, a new matching version and explicit destinations."
-            exit 1
-          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
-      - name: Build, test and stage all seven JARs on both platforms
-        run: python3 scripts/release.py stage
-      - name: Upload confirmed destinations
-        if: inputs.mode == 'upload' && github.run_attempt == '1' && inputs.confirm_version != '' && inputs.confirm_version != '1.0.0' && inputs.destinations != ''
+      - run: python3 scripts/release.py stage "$LOADER" "$GAME"
         env:
-          RELEASE_MODE: ${{ inputs.mode }}
-          CONFIRM_VERSION: ${{ inputs.confirm_version }}
-          DESTINATIONS: ${{ inputs.destinations }}
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: |
-          test -n "$CURSEFORGE_TOKEN" && test -n "$MODRINTH_TOKEN" || { echo "Missing publishing credentials"; exit 1; }
-          python3 scripts/release.py upload
+          LOADER: ${{ inputs.loader }}
+          GAME: ${{ inputs.game }}

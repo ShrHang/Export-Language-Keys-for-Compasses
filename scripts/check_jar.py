@@ -51,7 +51,7 @@ with zipfile.ZipFile(jar) as archive:
                 assert deps[name]["mandatory"] is required
             else:
                 assert deps[name]["type"] == ("required" if required else "optional")
-        if loader == "forge":
+        if loader == "forge" and not modern:
             assert b"m_" in archive.read(package + "network/ClientsideExportPacket.class")
     else:
         assert neo not in names

@@ -11,10 +11,10 @@ minecraft {
 dependencies {
     minecraft "net.minecraftforge:forge:${project.name}-${forge_version}"
     [nature, explorer].each { compass ->
-        compileOnly fg.deobf("maven.modrinth:${compass}")
+        compileOnly "maven.modrinth:${compass}"
     }
 }
-jar.finalizedBy 'reobfJar'
+if (stonecutter.eval(project.name, '<1.20.5')) jar.finalizedBy 'reobfJar'
 
 def transport = stonecutter.eval(project.name, '<1.20.2') ? 'legacy' : 'modern'
 sourceSets.main.java.srcDir(parent.file("src/$transport/java"))

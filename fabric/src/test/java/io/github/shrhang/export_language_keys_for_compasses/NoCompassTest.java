@@ -6,6 +6,8 @@ import io.github.shrhang.export_language_keys_for_compasses.compat.OptionalCompa
 import io.github.shrhang.export_language_keys_for_compasses.network.ClientsideExportPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import org.mockito.Mockito;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -37,7 +39,13 @@ class NoCompassTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         new ELKFCompasses().onInitialize();
-        new ELKFCompassesClient().onInitializeClient();
+        // Fabric API 3.1.x queries the development launcher during channel registration.
+        // Plain JUnit has no launcher. Keep the actual receiver registry under test.
+        try (var loader = Mockito.mockStatic(FabricLoader.class)) {
+            var environment = Mockito.mock(FabricLoader.class);
+            loader.when(FabricLoader::getInstance).thenReturn(environment);
+            new ELKFCompassesClient().onInitializeClient();
+        }
         assertTrue(ClientPlayNetworking.getGlobalReceivers().contains(ClientsideExportPacket.ID));
 
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();

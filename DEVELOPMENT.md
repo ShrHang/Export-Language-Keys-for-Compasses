@@ -36,3 +36,8 @@ common/src/fml. The loader-specific transports handle channel negotiation and cl
 The command tests mock the mods and transport. For gameplay verification install the same
 JAR on both ends, try a client without ELKFC, and test both, either and neither compass
 with /elkfc export all missing. Check client JSON, configured filters and language selection.
+
+NeoForge 20.2 and 20.5 lack ModDev's published bundle variant and use NeoGradle userdev.
+To preview a single pair, run `python3 scripts/release.py stage fabric 1.20.1`.
+Omitting the pair builds the full matrix sequentially. The publishing subproject only
+stages local files and metadata. No account credentials are required.
