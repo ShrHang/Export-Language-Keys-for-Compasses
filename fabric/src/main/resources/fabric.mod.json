@@ -15,7 +15,7 @@
     "fabricloader": ">=${fabric_loader}",
     "fabric-api": "*",
     "minecraft": ${minecraft_versions},
-    "java": ">=21"
+    "java": ">=${java_version}"
   },
   "suggests": {
     "naturescompass": "*",

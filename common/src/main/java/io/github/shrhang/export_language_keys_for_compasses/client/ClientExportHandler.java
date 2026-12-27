@@ -7,7 +7,6 @@ import io.github.shrhang.export_language_keys_for_compasses.network.ClientsideEx
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.ClientLanguage;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
@@ -38,11 +37,11 @@ public final class ClientExportHandler {
                 List.of(language),
                 false
         );
-        ClientLanguage defaultLanguage = language.equals(Language.DEFAULT)
+        ClientLanguage defaultLanguage = language.equals("en_us")
                 ? requestedLanguage
                 : ClientLanguage.loadFrom(
                         minecraft.getResourceManager(),
-                        List.of(Language.DEFAULT),
+                        List.of("en_us"),
                         false
                 );
 
@@ -125,14 +124,10 @@ public final class ClientExportHandler {
         Path absoluteOutput = output.toAbsolutePath().normalize();
         return Component.literal(output.getFileName().toString())
                 .withStyle(ChatFormatting.UNDERLINE)
-                //? if >=1.21.5 {
-                /*.withStyle(style -> style.withClickEvent(new ClickEvent.OpenFile(absoluteOutput)));
-                *///?} else {
                 .withStyle(style -> style.withClickEvent(new ClickEvent(
                         ClickEvent.Action.OPEN_FILE,
                         absoluteOutput.toString()
                 )));
-                //?}
     }
 
     private static void sendMessage(Component message) {

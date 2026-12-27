@@ -5,18 +5,8 @@ plugins {
 
 apply from: rootProject.file('gradle/loader.gradle')
 
-def modern = stonecutter.eval(project.name, '>=1.21.11')
-stonecutter.replacements.string(modern) { it.replace('ResourceLocation', 'Identifier') }
-stonecutter.replacements.string(modern) { it.replace('BiomeUtils.getAllowedBiomeKeys', 'BiomeUtils.getAllowedBiomeIds') }
-stonecutter.replacements.string(modern) { it.replace('StructureUtils.getAllowedStructureKeys', 'StructureUtils.getAllowedStructureIds') }
-stonecutter.replacements.string(modern) { it.replace('StructureUtils.getStructureKeysToTypeKeys', 'StructureUtils.structureIdsToGroupIds') }
-
 neoForge {
     version = project.neo_version
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
     runs {
         client { client() }
         server {
@@ -26,10 +16,6 @@ neoForge {
     }
     mods {
         "${mod_id}" { sourceSet(sourceSets.main) }
-    }
-    unitTest {
-        enable()
-        testedMod = mods.getByName(project.mod_id)
     }
 }
 
@@ -42,7 +28,5 @@ dependencies {
     }
 }
 
-test {
-    systemProperty 'elkfc.minecraft', project.name
-    systemProperty 'elkfc.neoforge', project.neo_version
-}
+def transport = ['1.20.2': 'legacy', '1.20.4': 'payload'].get(project.name, 'modern')
+sourceSets.main.java.srcDir(parent.file("src/$transport/java"))

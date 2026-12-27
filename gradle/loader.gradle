@@ -3,7 +3,7 @@ group = mod_group_id
 base.archivesName = "elkfc-${parent.name}-${project.name}"
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(stonecutter.eval(project.name, ">=1.20.5") ? 21 : 17)
     withSourcesJar()
 }
 
@@ -24,14 +24,23 @@ def metadata = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
 processResources {
     inputs.properties(metadata)
     if (project.parent.name == 'fabric') {
-        def fabric = [fabric_loader: fabric_loader, minecraft_versions: minecraft_versions]
+        def fabric = [java_version: java.toolchain.languageVersion.get().asInt(), fabric_loader: fabric_loader, minecraft_versions: minecraft_versions]
         inputs.properties(fabric)
         filesMatching('fabric.mod.json') { expand(metadata + fabric) }
     } else {
-        def ranges = [loader_version_range: loader_version_range, neo_version_range: neo_version_range,
+        def ranges = [loader_version_range: loader_version_range, neo_version_range: project.findProperty("neo_version_range") ?: "",
+                      forge_version_range: project.findProperty("forge_version_range") ?: "",
                       minecraft_version_range: minecraft_version_range]
         inputs.properties(ranges)
-        from(project.parent.file('src/main/templates')) { expand(metadata + ranges) }
+        from(project.parent.file("src/main/templates")) {
+            expand(metadata + ranges)
+            if (project.parent.name == "neoforge" && project.name in ["1.20.2", "1.20.4"]) {
+                rename "neoforge.mods.toml", "mods.toml"
+                if (project.name == "1.20.2") {
+                    filter { line -> line.replace('type="required"', "mandatory=true").replace('type="optional"', "mandatory=false") }
+                }
+            }
+        }
     }
 }
 
@@ -43,4 +52,8 @@ dependencies {
 }
 test {
     useJUnitPlatform()
+}
+
+if (parent.name != 'fabric') {
+    sourceSets.main.java.srcDir(rootProject.file('common/src/fml/java'))
 }

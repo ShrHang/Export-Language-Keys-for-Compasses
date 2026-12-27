@@ -1,0 +1,20 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+apply from: rootProject.file('gradle/loader.gradle')
+
+minecraft {
+    mappings channel: 'official', version: project.name
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.name}-${forge_version}"
+    [nature, explorer].each { compass ->
+        compileOnly fg.deobf("maven.modrinth:${compass}")
+    }
+}
+jar.finalizedBy 'reobfJar'
+
+def transport = stonecutter.eval(project.name, '<1.20.2') ? 'legacy' : 'modern'
+sourceSets.main.java.srcDir(parent.file("src/$transport/java"))

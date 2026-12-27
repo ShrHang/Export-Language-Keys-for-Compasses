@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 
 public final class StructureRegistryCollector {
 
-    private static final ResourceLocation NO_GROUP_ID = ResourceLocation.fromNamespaceAndPath("explorerscompass", "none");
+    private static final ResourceLocation NO_GROUP_ID = new ResourceLocation("explorerscompass", "none");
 
     public static List<LangKeyEntry> collect(
             ServerLevel level,

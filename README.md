@@ -20,31 +20,9 @@ See the [wiki](https://github.com/ShrHang/Export-Language-Keys-for-Compasses/wik
 - In multiplayer, the mod must be installed on both **the server** and **the player running the command**.
 - ***Nature's Compass*** and ***Explorer's Compass*** are **OPTIONAL**. When installed, their configured blacklists are applied to the exported entries.
 
-## Building the 1.21.x branch
+## Building 1.20.x
 
-Use a **JDK 21** and the checked-in Gradle wrapper (9.2.1). Run from the repository root.
-Each command builds and tests a separate mod. Install the matching production JAR from
-`<loader>/versions/<target>/build/libs/`, excluding sources and development JARs.
-
-| Loader | Supported Minecraft | Build command |
-| --- | --- | --- |
-| NeoForge | 1.21–1.21.1 | `./gradlew -Ploader=neoforge :neoforge:1.21.1:build` |
-| NeoForge | 1.21.3–1.21.4 | `./gradlew -Ploader=neoforge :neoforge:1.21.4:build` |
-| NeoForge | 1.21.5–1.21.10 | `./gradlew -Ploader=neoforge :neoforge:1.21.10:build` |
-| NeoForge | 1.21.11 | `./gradlew -Ploader=neoforge :neoforge:1.21.11:build` |
-| Fabric + Fabric API | 1.21–1.21.4 | `./gradlew -Ploader=fabric -Ptarget=1.21.1 :fabric:1.21.1:build` |
-| Fabric + Fabric API | 1.21.5–1.21.10 | `./gradlew -Ploader=fabric -Ptarget=1.21.10 :fabric:1.21.10:build` |
-| Fabric + Fabric API | 1.21.11 | `./gradlew -Ploader=fabric -Ptarget=1.21.11 :fabric:1.21.11:build` |
-
-Use the Fabric API for your running game version. Neither compass lists a 1.21.2 or
-1.21.9 release. Use registry-only export on Fabric for both versions and on NeoForge for 1.21.9.
-
-Run `./gradlew build` for all seven primary JARs. Replace the last `build` in a single target command
-with `runClient` or `runServer` to launch a development instance.
-On Fabric, the first export without an explicit locale creates
-`config/export_language_keys_for_compasses-client.properties`. Set `defaultLanguage=current`
-to follow the client, or specify a locale such as `zh_cn`. NeoForge retains its client TOML.
-
-Edit shared Java, translations and tests in `common/src` with Stonecutter active on 1.21.1.
-The loader projects compile these sources together with their own entry points, network and compass adapters.
-Version properties live in `<loader>/versions/`. See [Cloud setup and verification](DEVELOPMENT.md).
+Use JDK 21 to run Gradle and install JDK 17 for targets through Minecraft 1.20.4.
+Run `scripts/build-target.sh forge 1.20.1` from the repository root. Replace the loader and version
+with a pair from [the development matrix](DEVELOPMENT.md). Use only the matching production JAR
+in `<loader>/versions/<game>/build/libs/`. Check the branch CI before using a target.

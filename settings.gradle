@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        maven { url = "https://maven.minecraftforge.net"; content { includeGroupByRegex "net[.]minecraftforge.*" } }
         maven { url = 'https://maven.kikugie.dev/releases'; content { includeGroupByRegex 'dev.kikugie.*' } }
         maven { url = 'https://maven.neoforged.net/releases'; content { includeGroupByRegex 'net.neoforged.*' } }
         maven { url = 'https://maven.fabricmc.net'; content { includeGroup 'fabric-loom'; includeGroupByRegex 'net.fabricmc.*' } }
@@ -14,29 +15,20 @@ plugins {
 
 rootProject.name = 'elkfc'
 def loader = providers.gradleProperty('loader').orNull
-if (loader != null && !(loader in ['neoforge', 'fabric'])) {
-    throw new GradleException("Unsupported loader: $loader")
-}
-def neoTargets = ['1.21.1', '1.21.4', '1.21.10', '1.21.11']
-def fabricTargets = ['1.21.1', '1.21.10', '1.21.11']
 def selected = providers.gradleProperty('target').orNull
-if (selected) {
-    if (!loader || !(selected ==~ /1\.21(\.\d+)?/) || !file("$loader/versions/$selected/gradle.properties").isFile()) {
-        throw new GradleException("Unknown $loader target: $selected")
-    }
-    if (loader == 'fabric') fabricTargets = [selected]
-    else neoTargets = [selected]
+def loaders = ['fabric', 'neoforge', 'forge']
+if ((loader && !loaders.contains(loader)) || (selected && !loader)) {
+    throw new GradleException("Unknown loader: $loader")
 }
-// Stonecutter's active version must remain in the tree for single-target checks.
-def commonTargets = selected ? ['1.21.1', selected].unique() : (loader == 'fabric' ? fabricTargets : neoTargets)
+def targets = (loader ? [loader] : ['fabric', 'neoforge']).collectEntries { name ->
+    def games = fileTree("$name/versions").matching { include '1.20*/gradle.properties' }
+            .files.collect { it.parentFile.name }.sort()
+    if (selected && !games.contains(selected)) throw new GradleException("Unknown $name target: $selected")
+    [(name): selected ? [selected] : games]
+}
 stonecutter {
     create(rootProject) {
-        branch('common') { it.versions(*commonTargets) }
-        if (loader != 'fabric') {
-            branch('neoforge') { it.versions(*neoTargets) }
-        }
-        if (loader != 'neoforge') {
-            branch('fabric') { it.versions(*fabricTargets) }
-        }
+        branch('common') { it.versions(*(['1.20.1'] + targets.values().flatten()).unique()) }
+        targets.each { name, games -> branch(name) { it.versions(*games) } }
     }
 }

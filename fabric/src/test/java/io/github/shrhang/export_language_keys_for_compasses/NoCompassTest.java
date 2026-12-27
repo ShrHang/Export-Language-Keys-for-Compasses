@@ -38,7 +38,7 @@ class NoCompassTest {
         Bootstrap.bootStrap();
         new ELKFCompasses().onInitialize();
         new ELKFCompassesClient().onInitializeClient();
-        assertTrue(ClientPlayNetworking.getGlobalReceivers().contains(ClientsideExportPacket.TYPE.id()));
+        assertTrue(ClientPlayNetworking.getGlobalReceivers().contains(ClientsideExportPacket.ID));
 
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         CommandRegistrationCallback.EVENT.invoker().register(dispatcher, null, Commands.CommandSelection.DEDICATED);

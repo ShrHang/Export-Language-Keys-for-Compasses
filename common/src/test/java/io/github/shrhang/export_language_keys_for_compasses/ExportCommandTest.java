@@ -12,7 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
@@ -61,9 +61,9 @@ class ExportCommandTest {
         when(registries.registryOrThrow(Registries.STRUCTURE)).thenReturn(structures);
         when(registries.registryOrThrow(Registries.STRUCTURE_SET)).thenReturn(sets);
         when(sets.iterator()).thenAnswer(call -> Collections.emptyIterator());
-        var kept = ResourceLocation.fromNamespaceAndPath("test", "kept");
-        var blocked = ResourceLocation.fromNamespaceAndPath("test", "blocked");
-        var group = ResourceLocation.fromNamespaceAndPath("test", "group");
+        var kept = new ResourceLocation("test", "kept");
+        var blocked = new ResourceLocation("test", "blocked");
+        var group = new ResourceLocation("test", "group");
         when(biomes.keySet()).thenReturn(Set.of(kept, blocked));
         when(structures.keySet()).thenReturn(Set.of(kept, blocked));
 
@@ -84,10 +84,10 @@ class ExportCommandTest {
             var captured = ArgumentCaptor.forClass(ClientsideExportPacket.class);
             network.verify(() -> ExportNetwork.sendExport(eq(player), captured.capture()));
             var packet = captured.getValue();
-            var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
             try {
-                ClientsideExportPacket.STREAM_CODEC.encode(buffer, packet);
-                assertEquals(packet, ClientsideExportPacket.STREAM_CODEC.decode(buffer));
+                packet.encode(buffer);
+                assertEquals(packet, ClientsideExportPacket.decode(buffer));
                 assertEquals(0, buffer.readableBytes());
             } finally {
                 buffer.release();

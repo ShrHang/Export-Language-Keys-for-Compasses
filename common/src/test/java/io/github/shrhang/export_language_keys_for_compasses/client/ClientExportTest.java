@@ -49,13 +49,13 @@ class ClientExportTest {
         byte[] json = new Gson().toJson(values).getBytes(StandardCharsets.UTF_8);
         when(resource.open()).thenAnswer(call -> new ByteArrayInputStream(json));
         when(manager.getNamespaces()).thenReturn(Set.of("test"));
-        var path = ResourceLocation.fromNamespaceAndPath("test", "lang/" + locale + ".json");
+        var path = new ResourceLocation("test", "lang/" + locale + ".json");
         when(manager.getResourceStack(path)).thenReturn(List.of(resource));
         return ClientLanguage.loadFrom(manager, List.of(locale), false);
     }
 
     private static LangKeyEntry entry(String path, String fallback) {
         return new LangKeyEntry("biome.test." + path, fallback, EntryKind.BIOME,
-                ResourceLocation.fromNamespaceAndPath("test", path), "test");
+                new ResourceLocation("test", path), "test");
     }
 }

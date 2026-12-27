@@ -11,6 +11,7 @@ elkfc_setup() {
         echo "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e  $archive" | sha256sum -c - || return 1
         tar -xzf "$archive" --strip-components=1 -C "$home/jdk" || return 1
     fi
+    export JDK17="${JDK17:-$home/jdk17}"
     export JAVA_HOME="$home/jdk"
     export PATH="$JAVA_HOME/bin:$PATH"
     if [[ -n "${HTTPS_PROXY:-}" ]]; then
