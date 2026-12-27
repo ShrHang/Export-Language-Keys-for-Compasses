@@ -17,6 +17,21 @@ jar = target / "build/libs" / f"elkfc-{loader}-{mc}-1.0.0.jar"
 
 props = dict(row.split("=", 1) for row in (target / "gradle.properties").read_text().splitlines() if "=" in row)
 
+
+def check_neo_ranges(deps):
+    # This branch uses numeric [lower,upper) bounds. Beta builds have a patch
+    # number inside the declared NeoForge minor series (e.g. 21.9.16-beta).
+    def numbers(version):
+        return tuple(map(int, version.split(".")))
+
+    for name, version in (("minecraft", mc), ("neoforge", props["neo_version"].removesuffix("-beta"))):
+        assert deps[name]["type"] == "required"
+        bounds = deps[name]["versionRange"]
+        assert bounds.startswith("[") and bounds.endswith(")")
+        lower, upper = bounds[1:-1].split(",")
+        assert numbers(lower) <= numbers(version) < numbers(upper), (name, version, bounds)
+
+
 with zipfile.ZipFile(jar) as archive:
     names = archive.namelist()
     assert len(names) == len(set(names))
@@ -37,6 +52,7 @@ with zipfile.ZipFile(jar) as archive:
         assert metadata["mods"][0]["modId"] == mod
         assert metadata["mods"][0]["version"] == "1.0.0"
         deps = {dep["modId"]: dep for dep in metadata["dependencies"][mod]}
+        check_neo_ranges(deps)
         assert deps["minecraft"]["versionRange"] == props["minecraft_version_range"]
         assert deps["neoforge"]["versionRange"] == props["neo_version_range"]
         for compass in ["naturescompass", "explorerscompass"]:
@@ -61,6 +77,9 @@ if compare:
         with zipfile.ZipFile(path) as archive:
             if version != mc and loader == "fabric":
                 assert mc in json.loads(archive.read(fabric))["depends"]["minecraft"]
+            if version != mc and loader == "neoforge":
+                primary = tomllib.loads(archive.read(neo).decode())
+                check_neo_ranges({dep["modId"]: dep for dep in primary["dependencies"][mod]})
             return {n: archive.read(n) for n in archive.namelist() if n.endswith(".class")}
 
     actual = classes(mc)
@@ -78,4 +97,6 @@ assert counts.get("ExportCommandTest", 0) >= 4, counts
 assert counts.get("ClientExportTest", 0) >= 1, counts
 if loader == "fabric":
     assert counts.get("NoCompassTest", 0) >= 2, counts
+else:
+    assert counts.get("NeoForgeRuntimeTest", 0) >= 1, counts
 print(f"Verified {jar} and {sum(counts.values())} tests")

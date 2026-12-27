@@ -36,6 +36,13 @@ neoForge {
 dependencies {
     [nature, explorer].each { compass ->
         compileOnly "maven.modrinth:${compass}"
-        runtimeOnly "maven.modrinth:${compass}"
+        if ((project.findProperty("compass_runtime") ?: "true").toBoolean()) {
+            runtimeOnly "maven.modrinth:${compass}"
+        }
     }
+}
+
+test {
+    systemProperty 'elkfc.minecraft', project.name
+    systemProperty 'elkfc.neoforge', project.neo_version
 }
