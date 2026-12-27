@@ -186,3 +186,42 @@ without a file. On the first client run `/elkfc export all missing` and
 including with an overriding language pack. Repeat with neither compass, each separately,
 then both. Blacklist a known biome and structure in the corresponding compass configs
 and check only the installed compass filters its keys. Repeat on range endpoints before release.
+
+## Manual publishing from 1.21.x
+
+Use JDK 21 and Python 3.11+. To rehearse locally without credentials, run:
+
+```bash
+RELEASE_CHANNEL=Beta CHANGELOG='Staging test only' python3 scripts/release.py stage
+```
+
+This runs `./gradlew releaseInputs` on the unfiltered Stonecutter tree. It builds and
+tests the seven primaries, checks each production JAR and passes only Fabric
+`remapJar` and NeoForge `jar` outputs to the isolated `publishing/` build.
+Fabric lists come from `minecraft_versions`. NeoForge ranges select the matching
+game directories in `neoforge/versions`. Comparison builds stay in the build CI.
+[Mod Publish Plugin 2.2.1](https://modmuss50.github.io/mod-publish-plugin/) runs
+with `dryRun = true`. The release plan is in `build/release-plan.json`. Each
+`publishing/build/publishMods/publish*/` holds a JAR and resolved `metadata.json`.
+The plugin's simulated receipt IDs have no online meaning. Staging checks all 14
+copies and their SHA-256 hashes, versions, dependencies, environments and notes.
+
+1. For a new release, commit an unused `mod_version` in root `gradle.properties`
+   on `1.21.x` and wait for build CI. Uploads of the existing `1.0.0` are blocked.
+2. In Actions → **Publish ELKFC 1.21.x** → **Run workflow**, select `1.21.x`,
+   leave `dry-run` selected, choose Release, Beta or Alpha and supply Markdown
+   release notes. Review the summary. No staging artifacts are uploaded.
+3. Check both platforms for existing files. On the same commit, start a fresh
+   dispatch with `upload`, the same channel and notes, the exact new version as
+   confirmation and `all` as destinations. Staging repeats before the upload step,
+   which alone receives `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN`. This targets
+   CurseForge `1675030` and Modrinth `4O56nvEP` without creating tags or GitHub releases.
+4. Uploads run sequentially. The summary records destination keys and returned IDs.
+   On error or interruption check both sites, including pending moderation, before
+   retrying. A new dispatch does not know what prior runs uploaded. Supply only
+   verified missing keys separated by spaces, for example `modrinth-fabric-1.21.1`.
+   Never reuse `all` after partial success. Upload reruns are blocked.
+
+Both platforms declare client and server support. Multiplayer export requires the
+server and the invoking player to have ELKFC. Both compasses are optional and
+Fabric builds require Fabric API for the running game without a fixed API version.

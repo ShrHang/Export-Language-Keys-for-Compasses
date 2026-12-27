@@ -1,0 +1,77 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import me.modmuss50.mpp.PublishModTask
+import me.modmuss50.mpp.ReleaseType
+
+plugins {
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+// Separate build: ordinary mod builds never configure publishing or need credentials.
+def plan = new JsonSlurper().parse(file('../build/release-plan.json'))
+def upload = providers.gradleProperty('uploadDestination').orNull
+def live = upload != null
+if (live) {
+    def env = { key -> providers.environmentVariable(key).orNull }
+    if (env('GITHUB_EVENT_NAME') != 'workflow_dispatch' || env('GITHUB_REF') != 'refs/heads/1.21.x' ||
+            env('GITHUB_RUN_ATTEMPT') != '1' || env('RELEASE_MODE') != 'upload' ||
+            plan.version == '1.0.0' || env('CONFIRM_VERSION') != plan.version ||
+            !plan.destinations.containsKey(upload)) {
+        throw new GradleException('Upload requires a confirmed manual dispatch on 1.21.x')
+    }
+}
+
+publishMods {
+    dryRun = !live
+    maxRetries = 1
+    type = ReleaseType.valueOf(plan.channel)
+    changelog = plan.changelog
+
+    plan.destinations.each { key, item ->
+        if (live && key != upload) return
+        def options = { dest ->
+            dest.file.set(file("../${item.jar}"))
+            dest.version.set(item.number)
+            dest.displayName.set(item.title)
+            dest.modLoaders.add(item.loader)
+            dest.minecraftVersions.addAll(item.games)
+            dest.projectId.set(item.project)
+            item.optional.each { dest.optional(it) }
+            item.required.each { dest.requires(it) }
+            if (live) dest.accessToken.set(providers.environmentVariable(item.platform.toUpperCase(Locale.ROOT) + '_TOKEN'))
+        }
+        if (item.platform == 'curseforge') {
+            curseforge(key) { dest ->
+                options(dest)
+                dest.client.set(true)
+                dest.server.set(true)
+            }
+        } else {
+            modrinth(key) { dest ->
+                options(dest)
+                dest.environment.set(CLIENT_AND_SERVER)
+            }
+        }
+    }
+}
+
+// Plugin dry-run receipts contain simulated IDs. Capture the resolved options separately.
+if (!live) {
+    tasks.withType(PublishModTask).configureEach {
+        doLast { task ->
+            def dest = task.platform
+            def cf = dest.name.startsWith('curseforge')
+            def metadata = [
+                project: dest.projectId.get(), number: dest.version.get(), title: dest.displayName.get(),
+                loaders: dest.modLoaders.get(), games: dest.minecraftVersions.get(),
+                channel: dest.type.get().name(), changelog: dest.changelog.get(),
+                environment: cf ? [dest.client.get(), dest.server.get()] : dest.environment.get().name(),
+                dependencies: dest.dependencies.get().collectEntries { dep ->
+                    [(dep.slug.get()): dep.type.get().name()]
+                }
+            ]
+            if (!dest.additionalFiles.empty) throw new GradleException('Unexpected secondary files')
+            new File(task.dryRunDirectory.get().asFile, 'metadata.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(metadata))
+        }
+    }
+}

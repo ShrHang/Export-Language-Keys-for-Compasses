@@ -2,3 +2,21 @@ plugins {
     id 'dev.kikugie.stonecutter'
 }
 stonecutter.active '1.21.1'
+
+// Only the unfiltered Stonecutter tree contains the complete production set.
+if (!hasProperty('loader') && !hasProperty('target')) {
+    tasks.register('releaseInputs') {
+        def targets = [project(':fabric'), project(':neoforge')].collectMany { it.childProjects.values().toList() }
+        dependsOn targets.collect { it.path + ':build' }
+        doLast {
+            def inputs = targets.collect { target ->
+                def loader = target.parent.name
+                def task = target.tasks.named(loader == 'fabric' ? 'remapJar' : 'jar').get()
+                [loader: loader, game: target.name, jar: relativePath(task.archiveFile.get().asFile)]
+            }
+            def output = layout.buildDirectory.file('release-inputs.json').get().asFile
+            output.parentFile.mkdirs()
+            output.text = groovy.json.JsonOutput.toJson(inputs)
+        }
+    }
+}

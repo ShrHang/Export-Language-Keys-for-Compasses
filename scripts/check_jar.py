@@ -10,10 +10,12 @@ from pathlib import Path
 loader, mc, *compare = sys.argv[1:]
 if len(compare) > 1:
     sys.exit("Usage: check_jar.py LOADER VERSION [PRIMARY_VERSION]")
-mod = "export_language_keys_for_compasses"
+root = dict(row.split("=", 1) for row in Path("gradle.properties").read_text().splitlines() if "=" in row)
+mod = root["mod_id"]
+mod_version = root["mod_version"]
 package = f"io/github/shrhang/{mod}/"
 target = Path(loader, "versions", mc)
-jar = target / "build/libs" / f"elkfc-{loader}-{mc}-1.0.0.jar"
+jar = target / "build/libs" / f"elkfc-{loader}-{mc}-{mod_version}.jar"
 
 props = dict(row.split("=", 1) for row in (target / "gradle.properties").read_text().splitlines() if "=" in row)
 
@@ -50,7 +52,7 @@ with zipfile.ZipFile(jar) as archive:
         assert fabric not in names
         metadata = tomllib.loads(archive.read(neo).decode())
         assert metadata["mods"][0]["modId"] == mod
-        assert metadata["mods"][0]["version"] == "1.0.0"
+        assert metadata["mods"][0]["version"] == mod_version
         deps = {dep["modId"]: dep for dep in metadata["dependencies"][mod]}
         check_neo_ranges(deps)
         assert deps["minecraft"]["versionRange"] == props["minecraft_version_range"]
@@ -60,7 +62,7 @@ with zipfile.ZipFile(jar) as archive:
     else:
         assert neo not in names
         metadata = json.loads(archive.read(fabric))
-        assert (metadata["id"], metadata["version"]) == (mod, "1.0.0")
+        assert (metadata["id"], metadata["version"]) == (mod, mod_version)
         versions = metadata["depends"]["minecraft"]
         assert versions == json.loads(props["minecraft_versions"])
         assert mc in versions
@@ -73,7 +75,7 @@ with zipfile.ZipFile(jar) as archive:
 if compare:
     # Compare compiled code, excluding the per-target loader metadata and JAR timestamps.
     def classes(version):
-        path = Path(loader, "versions", version, "build/libs", f"elkfc-{loader}-{version}-1.0.0.jar")
+        path = Path(loader, "versions", version, "build/libs", f"elkfc-{loader}-{version}-{mod_version}.jar")
         with zipfile.ZipFile(path) as archive:
             if version != mc and loader == "fabric":
                 assert mc in json.loads(archive.read(fabric))["depends"]["minecraft"]
