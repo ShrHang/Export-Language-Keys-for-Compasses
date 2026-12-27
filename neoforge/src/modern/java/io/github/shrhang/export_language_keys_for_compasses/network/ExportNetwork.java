@@ -1,9 +1,10 @@
 package io.github.shrhang.export_language_keys_for_compasses.network;
 
-import io.github.shrhang.export_language_keys_for_compasses.client.ELKFCompassesClient;
+import io.github.shrhang.export_language_keys_for_compasses.client.ClientExportHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 public final class ExportNetwork {
 
@@ -15,12 +16,12 @@ public final class ExportNetwork {
                 .playToClient(
                         ClientsideExportPacket.TYPE,
                         ClientsideExportPacket.STREAM_CODEC,
-                        ELKFCompassesClient::handleClientsideExport
+                        (packet, context) -> ClientExportHandler.handle(packet)
                 );
     }
 
     public static boolean isClientInstalled(ServerPlayer player) {
-        return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(player.connection, ClientsideExportPacket.ID);
+        return NetworkRegistry.hasChannel(player.connection, ClientsideExportPacket.ID);
     }
 
     public static void sendExport(ServerPlayer player, ClientsideExportPacket packet) {

@@ -34,7 +34,7 @@ public final class ExportNetwork {
     }
 
     public static boolean isClientInstalled(ServerPlayer player) {
-        Connection connection = player.connection.getConnection();
+        Connection connection = player.connection.connection;
         if (connection.isMemoryConnection()) {
             return true;
         }

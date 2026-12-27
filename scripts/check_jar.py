@@ -1,6 +1,7 @@
 """Inspect a production build using Python 3.11+ and the standard library."""
 
 import json
+import re
 import sys
 import tomllib
 import xml.etree.ElementTree as ET
@@ -28,7 +29,9 @@ with zipfile.ZipFile(jar) as archive:
     for name in names:
         if name.endswith(".class") and name.startswith(package):
             assert int.from_bytes(archive.read(name)[6:8], "big") == java + 44, name
-    for entry in ["ELKFCompasses", "client/ExportFileWriter",
+    for entry in ["ELKFCompasses", "client/ExportFileWriter", "client/ClientExportHandler",
+                  "command/ExportLanguageKeysCommand", "network/ClientsideExportPacket",
+                  "compat/naturescompass/NaturesCompassAdapter", "compat/explorerscompass/ExplorersCompassAdapter",
                   "network/ExportNetwork", "collector/LanguageKeyCollector"]:
         assert package + entry + ".class" in names, entry
     for locale in ["en_us", "zh_cn"]:
@@ -44,6 +47,7 @@ with zipfile.ZipFile(jar) as archive:
         assert deps["minecraft"]["versionRange"] == props["minecraft_version_range"] == f"[{mc}]"
         prefix = "neo" if loader == "neoforge" else "forge"
         assert deps[loader]["versionRange"] == props[prefix + "_version_range"]
+        assert deps[loader]["versionRange"].startswith("[" + props[prefix + "_version"] + ",")
         assert metadata["loaderVersion"] == props["loader_version_range"]
         for name in [loader, "minecraft", "naturescompass", "explorerscompass"]:
             required = name in (loader, "minecraft")
@@ -52,9 +56,9 @@ with zipfile.ZipFile(jar) as archive:
             else:
                 assert deps[name]["type"] == ("required" if required else "optional")
         if loader == "forge" and not modern:
-            assert b"m_" in archive.read(package + "network/ClientsideExportPacket.class")
+            assert re.search(rb"m_[0-9]+_", archive.read(package + "network/ClientsideExportPacket.class"))
     else:
-        assert neo not in names
+        assert not {"META-INF/mods.toml", "META-INF/neoforge.mods.toml"} & set(names)
         metadata = json.loads(archive.read(fabric))
         assert (metadata["id"], metadata["version"]) == (mod, mod_version)
         versions = metadata["depends"]["minecraft"]
