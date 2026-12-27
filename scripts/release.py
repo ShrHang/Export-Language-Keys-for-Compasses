@@ -68,9 +68,14 @@ def make_plan():
         number = f"{span}-{version}-{loader}"
         for platform, project in PROJECTS.items():
             key = f"{platform}-{loader}-{game}"
+            title = f"{props['mod_name']} {number}"
+            if platform == "modrinth" and len(title) > 64:
+                # Compact only the display range, preserving the version identifier.
+                title = f"{props['mod_name']} {span.replace('to', '-')}-{version}-{loader}"
+                require(len(title) <= 64, f"Modrinth title exceeds 64 characters: {title}")
             destinations[key] = dict(platform=platform, project=project, loader=loader, games=games,
                                      jar=str(jar), sha256=digest(jar), number=number,
-                                     title=f"{props['mod_name']} {number}",
+                                     title=title,
                                      optional=["natures-compass", "explorers-compass"],
                                      required=["fabric-api"] if loader == "fabric" else [])
     expected = {(loader, p.parent.name) for loader in ("fabric", "neoforge")
