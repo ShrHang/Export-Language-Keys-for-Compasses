@@ -15,8 +15,8 @@ Modrinth. [Nature's Compass for Forge 1.20](https://www.curseforge.com/minecraft
 also exists on CurseForge. For 1.20 only, compile the Nature adapter against the adjacent 1.20.1 API.
 Do not install that compile-only file on 1.20. The two compasses remain optional.
 
-Use Bash, Python 3.11+, JDK 21 and a JDK 17 toolchain. In Cloud put Temurin 17 under
-`/workspace/elkfc-tools/jdk17` or export `JDK17` pointing at its root. From the checkout run
+Use Bash, Python 3.11+, JDK 21 and a JDK 17 toolchain. Cloud setup installs checksum-pinned Temurin 21 and 17 under
+`/workspace/elkfc-tools`. To reuse a different JDK 17, export `JDK17` pointing at its root. From the checkout run
 
 ```bash
 source scripts/cloud-env.sh

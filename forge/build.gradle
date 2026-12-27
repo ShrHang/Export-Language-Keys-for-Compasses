@@ -18,3 +18,7 @@ if (stonecutter.eval(project.name, '<1.20.5')) jar.finalizedBy 'reobfJar'
 
 def transport = stonecutter.eval(project.name, '<1.20.2') ? 'legacy' : 'modern'
 sourceSets.main.java.srcDir(parent.file("src/$transport/java"))
+
+test {
+    systemProperty 'elkfc.legacyForge', project.name == '1.20.1'
+}

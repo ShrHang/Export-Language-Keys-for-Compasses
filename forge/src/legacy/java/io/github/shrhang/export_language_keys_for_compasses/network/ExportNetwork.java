@@ -15,26 +15,24 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class ExportNetwork {
 
     private static final String PROTOCOL_VERSION = "2";
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(ELKFCompasses.MODID, "main"),
-            () -> PROTOCOL_VERSION,
-            NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION),
-            NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION)
-    );
-
-    private static boolean registered;
+    private static SimpleChannel channel;
 
     public static void register() {
-        if (registered) {
+        if (channel != null) {
             return;
         }
 
-        CHANNEL.messageBuilder(ClientsideExportPacket.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+        channel = NetworkRegistry.newSimpleChannel(
+                new ResourceLocation(ELKFCompasses.MODID, "main"),
+                () -> PROTOCOL_VERSION,
+                NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION),
+                NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION)
+        );
+        channel.messageBuilder(ClientsideExportPacket.class, 0, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ClientsideExportPacket::encode)
                 .decoder(ClientsideExportPacket::decode)
                 .consumerMainThread((packet, context) -> ClientExportHandler.handle(packet))
                 .add();
-        registered = true;
     }
 
     public static boolean isClientInstalled(ServerPlayer player) {
@@ -48,6 +46,6 @@ public final class ExportNetwork {
     }
 
     public static void sendExport(ServerPlayer player, ClientsideExportPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        channel.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 }

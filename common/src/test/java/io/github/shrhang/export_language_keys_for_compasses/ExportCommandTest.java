@@ -35,9 +35,17 @@ import static org.mockito.Mockito.*;
 class ExportCommandTest {
 
     @BeforeAll
-    static void bootstrap() {
+    static void bootstrap() throws ClassNotFoundException {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        // Forge 47.4.23 eagerly creates channels during vanilla bootstrap. Plain JUnit
+        // has no ModLauncher event-bus transformer. Stub only this network hook.
+        if (Boolean.getBoolean("elkfc.legacyForge")) {
+            try (var hooks = mockStatic(Class.forName("net.minecraftforge.network.NetworkHooks"))) {
+                Bootstrap.bootStrap();
+            }
+        } else {
+            Bootstrap.bootStrap();
+        }
     }
 
     @ParameterizedTest

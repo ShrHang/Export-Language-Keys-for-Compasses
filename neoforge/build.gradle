@@ -41,3 +41,10 @@ dependencies {
 
 def transport = ['1.20.2': 'legacy', '1.20.4': 'payload'].get(project.name, 'modern')
 sourceSets.main.java.srcDir(parent.file("src/$transport/java"))
+
+// JST itself needs Java 21 even when transforming the 1.20.2 sources for Java 17.
+if (!bundle) {
+    tasks.withType(net.neoforged.gradle.common.runtime.tasks.JavaSourceTransformer).configureEach {
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    }
+}

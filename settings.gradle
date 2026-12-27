@@ -1,8 +1,8 @@
 pluginManagement {
     repositories {
-        maven { url = "https://maven.minecraftforge.net"; content { includeGroupByRegex "net[.]minecraftforge.*" } }
         maven { url = 'https://maven.kikugie.dev/releases'; content { includeGroupByRegex 'dev.kikugie.*' } }
-        maven { url = 'https://maven.neoforged.net/releases'; content { includeGroupByRegex 'net.neoforged.*' } }
+        maven { url = 'https://maven.neoforged.net/releases'; content { includeGroupByRegex 'net.neoforged.*'; includeGroup 'net.minecraftforge' } }
+        maven { url = "https://maven.minecraftforge.net"; content { includeGroupByRegex "net[.]minecraftforge.*" } }
         maven { url = 'https://maven.fabricmc.net'; content { includeGroup 'fabric-loom'; includeGroupByRegex 'net.fabricmc.*' } }
         gradlePluginPortal()
         mavenCentral()

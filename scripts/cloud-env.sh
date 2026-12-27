@@ -12,6 +12,15 @@ elkfc_setup() {
         tar -xzf "$archive" --strip-components=1 -C "$home/jdk" || return 1
     fi
     export JDK17="${JDK17:-$home/jdk17}"
+    if [[ ! -x "$JDK17/bin/javac" && "$JDK17" == "$home/jdk17" ]]; then
+        archive="$home/temurin17.tar.gz"
+        mkdir -p "$JDK17" || return 1
+        curl -fL --retry 3 -o "$archive" \
+          'https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz' || return 1
+        echo "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4  $archive" | sha256sum -c - || return 1
+        tar -xzf "$archive" --strip-components=1 -C "$JDK17" || return 1
+    fi
+    "$JDK17/bin/javac" -version || return 1
     export JAVA_HOME="$home/jdk"
     export PATH="$JAVA_HOME/bin:$PATH"
     if [[ -n "${HTTPS_PROXY:-}" ]]; then
